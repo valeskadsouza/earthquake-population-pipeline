@@ -13,6 +13,6 @@ Tool used: **Claude (Anthropic)**
 > why is it showing only jan, how can i see february,
 > how can i remove jan from those labels and include only year,
 > how can i present the architecture diagram as shown in the image above in the readme file,
-> how to go back to the original result or reset it before changes,
+> how to go back to the original result or reset it before changes
 
 <!-- Add any further prompts below. -->
