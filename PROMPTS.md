@@ -12,6 +12,7 @@ Tool used: **Claude (Anthropic)**
 > if sir wants to add a dataset to see the changes in dashboard, will it be possible?
 > why is it showing only jan, how can i see february
 > how can i remove jan from those labels and include only year
-> how to go back to the original result or reset it before changes 
+> how can i present the architecture diagram as shown in the image above in the readme file
+> how to go back to the original result or reset it before changes
 
 <!-- Add any further prompts below. -->
