@@ -1,0 +1,67 @@
+monthly_quakes
+
+SELECT month, earthquakes, strong_earthquakes, avg_magnitude
+FROM workspace.quake_gold.quake_monthly
+ORDER BY month
+
+-----------------------------------------------------------------------------------------------
+
+top_regions
+
+SELECT region, earthquakes, strong_earthquakes, max_magnitude
+FROM workspace.quake_gold.quake_by_region
+ORDER BY earthquakes DESC
+LIMIT 10
+
+-----------------------------------------------------------------------------------------------
+
+exposure_yearly
+
+SELECT CAST(year AS STRING) AS year, exposed_population, affected_cells, strong_earthquakes
+FROM workspace.quake_gold.exposure_yearly
+ORDER BY year
+
+-----------------------------------------------------------------------------------------------
+
+exposure_regions
+
+WITH ranked AS (
+  SELECT region,
+         exposed_population,
+         ROW_NUMBER() OVER (ORDER BY exposed_population DESC) AS rn
+  FROM workspace.quake_gold.exposure_by_region
+),
+grouped AS (
+  SELECT CASE WHEN rn <= 5 THEN region ELSE 'Others' END AS region_group,
+         exposed_population
+  FROM ranked
+)
+SELECT region_group AS region,
+       SUM(exposed_population) AS total_exposed
+FROM grouped
+GROUP BY region_group
+ORDER BY total_exposed DESC
+
+-----------------------------------------------------------------------------------------------
+
+data_health
+
+SELECT * FROM workspace.quake_gold.data_health
+
+-----------------------------------------------------------------------------------------------
+
+data_freshness
+
+SELECT * FROM workspace.quake_gold.data_freshness
+
+-----------------------------------------------------------------------------------------------
+
+dq_history
+
+SELECT run_ts, source, rows_in,
+       duplicate_rate * 100 AS duplicate_pct,
+       quarantine_rate * 100 AS quarantine_pct,
+       schema_drift_rows
+FROM workspace.quake_ops.dq_metrics
+WHERE rows_in > 0
+ORDER BY run_ts

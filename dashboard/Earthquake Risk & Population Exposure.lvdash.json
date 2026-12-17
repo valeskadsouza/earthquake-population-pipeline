@@ -1,0 +1,707 @@
+{
+  "datasets": [
+    {
+      "name": "89e09e5f",
+      "displayName": "monthly_quakes",
+      "queryLines": [
+        "SELECT month, earthquakes, strong_earthquakes, avg_magnitude\r\n",
+        "FROM workspace.quake_gold.quake_monthly\r\n",
+        "ORDER BY month"
+      ]
+    },
+    {
+      "name": "bff9c1c8",
+      "displayName": "top_regions",
+      "queryLines": [
+        "SELECT region, earthquakes, strong_earthquakes, max_magnitude\r\n",
+        "FROM workspace.quake_gold.quake_by_region\r\n",
+        "ORDER BY earthquakes DESC\r\n",
+        "LIMIT 10"
+      ]
+    },
+    {
+      "name": "115a650e",
+      "displayName": "exposure_yearly",
+      "queryLines": [
+        "SELECT CAST(year AS STRING) AS year, exposed_population, affected_cells, strong_earthquakes\r\n",
+        "FROM workspace.quake_gold.exposure_yearly\r\n",
+        "ORDER BY year"
+      ]
+    },
+    {
+      "name": "4f15e769",
+      "displayName": "exposure_regions",
+      "queryLines": [
+        "WITH ranked AS (\r\n",
+        "  SELECT region,\r\n",
+        "         exposed_population,\r\n",
+        "         ROW_NUMBER() OVER (ORDER BY exposed_population DESC) AS rn\r\n",
+        "  FROM workspace.quake_gold.exposure_by_region\r\n",
+        "),\r\n",
+        "grouped AS (\r\n",
+        "  SELECT CASE WHEN rn <= 5 THEN region ELSE 'Others' END AS region_group,\r\n",
+        "         exposed_population\r\n",
+        "  FROM ranked\r\n",
+        ")\r\n",
+        "SELECT region_group AS region,\r\n",
+        "       SUM(exposed_population) AS total_exposed\r\n",
+        "FROM grouped\r\n",
+        "GROUP BY region_group\r\n",
+        "ORDER BY total_exposed DESC"
+      ]
+    },
+    {
+      "name": "d23164cd",
+      "displayName": "data_health",
+      "queryLines": [
+        "SELECT * FROM workspace.quake_gold.data_health"
+      ]
+    },
+    {
+      "name": "ae0e8b6d",
+      "displayName": "data freshness",
+      "queryLines": [
+        "SELECT * FROM workspace.quake_gold.data_freshness"
+      ]
+    },
+    {
+      "name": "f819a963",
+      "displayName": "dq_history",
+      "queryLines": [
+        "SELECT run_ts, source, rows_in,\r\n",
+        "       duplicate_rate * 100 AS duplicate_pct,\r\n",
+        "       quarantine_rate * 100 AS quarantine_pct,\r\n",
+        "       schema_drift_rows\r\n",
+        "FROM workspace.quake_ops.dq_metrics\r\n",
+        "WHERE rows_in > 0\r\n",
+        "ORDER BY run_ts"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "33de4040",
+      "displayName": "Seismic Activity & Exposure",
+      "layout": [
+        {
+          "widget": {
+            "name": "earthquakes-per-month",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "89e09e5f",
+                  "fields": [
+                    {
+                      "name": "monthly(month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `month`)"
+                    },
+                    {
+                      "name": "sum(earthquakes)",
+                      "expression": "SUM(`earthquakes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Earthquakes per Month</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 5
+                  }
+                ],
+                "lineShape": "linear"
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(month)",
+                  "axis": {
+                    "hideGrid": true,
+                    "hideTitle": true
+                  },
+                  "formatTemplate": "{{ @formatted }}",
+                  "format": {
+                    "type": "date-time",
+                    "date": "locale-number-month-full-year",
+                    "time": "locale-hour-minute",
+                    "leadingZeros": false
+                  },
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(earthquakes)",
+                  "axis": {
+                    "hideTitle": true,
+                    "hideGrid": true
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "top-10-regions-earthquake",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bff9c1c8",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "sum(earthquakes)",
+                      "expression": "SUM(`earthquakes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Top 10 Regions by Earthquake</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 7
+                  }
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "region",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(earthquakes)",
+                  "axis": {
+                    "hideTitle": true,
+                    "hideGrid": true
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "exposed-population-year",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "115a650e",
+                  "fields": [
+                    {
+                      "name": "sum(exposed_population)",
+                      "expression": "SUM(`exposed_population`)"
+                    },
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Exposed Population per Year</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 5
+                  }
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(exposed_population)",
+                  "axis": {
+                    "hideTitle": true,
+                    "hideGrid": true
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "year",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "exposed-population-region",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "4f15e769",
+                  "fields": [
+                    {
+                      "name": "sum(total_exposed)",
+                      "expression": "SUM(`total_exposed`)"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Exposed Population by Region</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(total_exposed)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "color": {
+                  "fieldName": "region",
+                  "legend": {
+                    "position": "right"
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Indonesia",
+                        "color": "#68BCE0"
+                      },
+                      {
+                        "value": "Japan",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 7
+                        }
+                      },
+                      {
+                        "value": "Russia",
+                        "color": "#4CA186"
+                      },
+                      {
+                        "value": "Others",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "Mexico",
+                        "color": "#B8E9CC"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 12,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "657a2f69",
+      "displayName": "Data Health",
+      "layout": [
+        {
+          "widget": {
+            "name": "pipeline-health-ok-alert",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d23164cd",
+                  "fields": [
+                    {
+                      "name": "source",
+                      "expression": "`source`"
+                    },
+                    {
+                      "name": "last_run_utc",
+                      "expression": "`last_run_utc`"
+                    },
+                    {
+                      "name": "rows_in",
+                      "expression": "`rows_in`"
+                    },
+                    {
+                      "name": "duplicates",
+                      "expression": "`duplicates`"
+                    },
+                    {
+                      "name": "duplicate_pct",
+                      "expression": "`duplicate_pct`"
+                    },
+                    {
+                      "name": "quarantined",
+                      "expression": "`quarantined`"
+                    },
+                    {
+                      "name": "quarantine_pct",
+                      "expression": "`quarantine_pct`"
+                    },
+                    {
+                      "name": "schema_drift_rows",
+                      "expression": "`schema_drift_rows`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Pipeline Health (OK / ALERT)</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "source"
+                  },
+                  {
+                    "fieldName": "last_run_utc"
+                  },
+                  {
+                    "fieldName": "rows_in"
+                  },
+                  {
+                    "fieldName": "duplicates"
+                  },
+                  {
+                    "fieldName": "duplicate_pct"
+                  },
+                  {
+                    "fieldName": "quarantined"
+                  },
+                  {
+                    "fieldName": "quarantine_pct"
+                  },
+                  {
+                    "fieldName": "schema_drift_rows"
+                  },
+                  {
+                    "fieldName": "status"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "earthquake-rows",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ae0e8b6d",
+                  "fields": [
+                    {
+                      "name": "sum(total_rows)",
+                      "expression": "SUM(`total_rows`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`source` IN ('earthquakes')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Earthquake Rows</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_rows)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "population-rows",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ae0e8b6d",
+                  "fields": [
+                    {
+                      "name": "sum(total_rows)",
+                      "expression": "SUM(`total_rows`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`source` IN ('population')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Population Rows</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_rows)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "duplicate-rate-per-run",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f819a963",
+                  "fields": [
+                    {
+                      "name": "monthly(run_ts)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `run_ts`)"
+                    },
+                    {
+                      "name": "sum(duplicate_pct)",
+                      "expression": "SUM(`duplicate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Duplicate Rate per Run (%)</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(run_ts)",
+                  "axis": {
+                    "hideTitle": true,
+                    "hideLabels": false,
+                    "hideGrid": true
+                  },
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(duplicate_pct)",
+                  "axis": {
+                    "hideTitle": true,
+                    "hideGrid": false
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
