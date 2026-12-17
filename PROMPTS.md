@@ -2,8 +2,6 @@
 
 Tool used: **Claude (Anthropic)**
 
-## 1. Project design, code and guide
-
 > give me step by step instructions on how can i do it myself in databricks,
 > is it okay to have too many earthquake csv files to upload from each year,
 > give me idea on how to show changes in datasets in the dashboard,
